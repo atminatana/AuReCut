@@ -345,7 +345,7 @@ private fun RecordOptions(
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = onRecord,
                     modifier = Modifier.fillMaxWidth().height(64.dp),
