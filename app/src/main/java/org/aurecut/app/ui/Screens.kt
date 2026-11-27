@@ -3,6 +3,7 @@
 package org.aurecut.app.ui
 
 import android.Manifest
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -171,6 +173,7 @@ fun RecordScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val state by RecordingController.state.collectAsStateWithLifecycle()
     val active = state as? RecState.Active
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // The notification permission is optional, only the microphone decides.
@@ -211,18 +214,7 @@ fun RecordScreen(vm: AppViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (active == null) {
-                RecordOptions(vm)
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = { requestAndStart() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(64.dp),
-                ) {
-                    Icon(Icons.Filled.Mic, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.record_start), style = MaterialTheme.typography.titleMedium)
-                }
+                RecordOptions(vm, onRecord = ::requestAndStart, landscape = landscape)
             } else {
                 RecordingInProgress(active)
             }
@@ -231,50 +223,137 @@ fun RecordScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun RecordOptions(vm: AppViewModel) {
+private fun RecordOptions(
+    vm: AppViewModel,
+    onRecord: () -> Unit,
+    landscape: Boolean = false,
+) {
     val caps = vm.caps
 
-    Text(stringResource(R.string.record_source), style = MaterialTheme.typography.titleSmall)
-    caps.sources.forEach { src ->
-        val selected = vm.recSource == src
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(selected = selected, onClick = { vm.selectSource(src) }, role = Role.RadioButton)
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = selected, onClick = null)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(sourceLabel(src)))
+    if (!landscape) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.record_source), style = MaterialTheme.typography.titleSmall)
+            caps.sources.forEach { src ->
+                val selected = vm.recSource == src
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = selected, onClick = { vm.selectSource(src) }, role = Role.RadioButton)
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(sourceLabel(src)))
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.record_channels), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = vm.recChannels == 1,
+                    onClick = { vm.selectChannels(1) },
+                    label = { Text(stringResource(R.string.channels_mono)) },
+                )
+                FilterChip(
+                    selected = vm.recChannels == 2,
+                    onClick = { vm.selectChannels(2) },
+                    enabled = caps.stereoAvailable,
+                    label = { Text(stringResource(R.string.channels_stereo)) },
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.record_rate), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                caps.ratesFor(vm.recChannels).forEach { rate ->
+                    FilterChip(
+                        selected = vm.recRate == rate,
+                        onClick = { vm.selectRate(rate) },
+                        label = { Text(stringResource(R.string.rate_khz, formatKhz(rate))) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onRecord,
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+            ) {
+                Icon(Icons.Filled.Mic, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.record_start), style = MaterialTheme.typography.titleMedium)
+            }
         }
-    }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Первый столбец: источник звука
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.record_source), style = MaterialTheme.typography.titleSmall)
+                caps.sources.forEach { src ->
+                    val selected = vm.recSource == src
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = selected, onClick = { vm.selectSource(src) }, role = Role.RadioButton)
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(sourceLabel(src)))
+                    }
+                }
+            }
+            // Второй столбец: остальные настройки и кнопка записи
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.record_channels), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = vm.recChannels == 1,
+                        onClick = { vm.selectChannels(1) },
+                        label = { Text(stringResource(R.string.channels_mono)) },
+                    )
+                    FilterChip(
+                        selected = vm.recChannels == 2,
+                        onClick = { vm.selectChannels(2) },
+                        enabled = caps.stereoAvailable,
+                        label = { Text(stringResource(R.string.channels_stereo)) },
+                    )
+                }
 
-    Spacer(Modifier.height(8.dp))
-    Text(stringResource(R.string.record_channels), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(
-            selected = vm.recChannels == 1,
-            onClick = { vm.selectChannels(1) },
-            label = { Text(stringResource(R.string.channels_mono)) },
-        )
-        FilterChip(
-            selected = vm.recChannels == 2,
-            onClick = { vm.selectChannels(2) },
-            enabled = caps.stereoAvailable,
-            label = { Text(stringResource(R.string.channels_stereo)) },
-        )
-    }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.record_rate), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    caps.ratesFor(vm.recChannels).forEach { rate ->
+                        FilterChip(
+                            selected = vm.recRate == rate,
+                            onClick = { vm.selectRate(rate) },
+                            label = { Text(stringResource(R.string.rate_khz, formatKhz(rate))) },
+                        )
+                    }
+                }
 
-    Spacer(Modifier.height(8.dp))
-    Text(stringResource(R.string.record_rate), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        caps.ratesFor(vm.recChannels).forEach { rate ->
-            FilterChip(
-                selected = vm.recRate == rate,
-                onClick = { vm.selectRate(rate) },
-                label = { Text(stringResource(R.string.rate_khz, formatKhz(rate))) },
-            )
+                Spacer(Modifier.height(24.dp))
+                Button(
+                    onClick = onRecord,
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) {
+                    Icon(Icons.Filled.Mic, contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.record_start), style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
     }
 }
