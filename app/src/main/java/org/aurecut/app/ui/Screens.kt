@@ -217,7 +217,7 @@ fun RecordScreen(vm: AppViewModel) {
             if (active == null) {
                 RecordOptions(vm, onRecord = ::requestAndStart, landscape = landscape)
             } else {
-                RecordingInProgress(active)
+                RecordingInProgress(vm, active)
             }
         }
     }
@@ -360,7 +360,7 @@ private fun RecordOptions(
 }
 
 @Composable
-private fun RecordingInProgress(active: RecState.Active) {
+private fun RecordingInProgress(vm: AppViewModel, active: RecState.Active) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -374,18 +374,31 @@ private fun RecordingInProgress(active: RecState.Active) {
                 .fillMaxWidth()
                 .height(12.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedButton(onClick = { if (active.paused) RecordingController.resume() else RecordingController.pause() }) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = { if (active.paused) RecordingController.resume() else RecordingController.pause() },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Icon(if (active.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(if (active.paused) R.string.record_resume else R.string.record_pause))
             }
-            Button(onClick = { RecordingController.stop() }) {
+            Button(
+                onClick = { RecordingController.stop() },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Icon(Icons.Filled.Stop, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.record_stop))
             }
-            OutlinedButton(onClick = { RecordingController.stop() }) {
+            OutlinedButton(
+                onClick = { vm.cancelRecording() },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Icon(Icons.Filled.Close, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.btn_cancel))

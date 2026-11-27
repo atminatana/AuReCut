@@ -211,8 +211,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onMicDenied() = showError(R.string.err_mic_denied)
 
+    /** User cancelled the recording: return to the recording setup screen instead of opening the editor. */
+    var cancellingRecording by mutableStateOf(false)
+        private set
+
+    /** Stops the recording and returns to the recording setup screen. */
+    fun cancelRecording() {
+        cancellingRecording = true
+        RecordingController.stop()
+    }
+
     private fun onRecordingFinished(f: RecState.Finished) {
         RecordingController.acknowledge()
+        if (cancellingRecording) {
+            cancellingRecording = false
+            screen = Screen.RECORD
+            return
+        }
         viewModelScope.launch {
             busy = Busy(R.string.open_progress, 0f)
             try {
