@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -97,11 +98,36 @@ fun EditorScreen(vm: AppViewModel) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             val landscape = maxWidth > maxHeight
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Transport(vm, landscape)
-                WaveArea(vm, state, Modifier.weight(1f).fillMaxWidth())
-                EffectToolbar(vm, state, onNormalize = { showNormalizeDialog = true })
-                SaveButton(vm)
+            if (landscape) {
+                Row(
+                    Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Transport(vm)
+                        WaveArea(vm, state, Modifier.fillMaxWidth().weight(1f))
+                    }
+                    Column(
+                        Modifier.width(260.dp).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        EffectToolbar(vm, state, onNormalize = { showNormalizeDialog = true }, landscape = true)
+                        SaveButton(vm)
+                    }
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Transport(vm)
+                    WaveArea(vm, state, Modifier.weight(1f).fillMaxWidth())
+                    EffectToolbar(vm, state, onNormalize = { showNormalizeDialog = true }, landscape = false)
+                    SaveButton(vm)
+                }
             }
         }
     }
@@ -191,44 +217,33 @@ private fun WaveArea(vm: AppViewModel, state: EditorState, modifier: Modifier) {
     }
 }
 
-/** Play, pause and reset. Equal thirds in portrait, content-sized and centered in landscape. */
+/** Play / pause / reset as round icon buttons, pinned to the left edge. Same size as the zoom buttons. */
 @Composable
-private fun Transport(vm: AppViewModel, landscape: Boolean) {
+private fun Transport(vm: AppViewModel) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = if (landscape) {
-            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-        } else {
-            Arrangement.spacedBy(8.dp)
-        },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val slot = if (landscape) Modifier.weight(1f, fill = false) else Modifier.weight(1f)
-        FilledTonalButton(
+        FilledTonalIconButton(
             onClick = vm::play,
             enabled = vm.playbackState != PlaybackState.Playing && vm.selEnd > vm.selStart,
-            modifier = slot.height(56.dp),
+            modifier = Modifier.size(48.dp),
         ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.btn_play))
+            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.btn_play))
         }
-        FilledTonalButton(
+        FilledTonalIconButton(
             onClick = vm::pausePlay,
             enabled = vm.playbackState == PlaybackState.Playing,
-            modifier = slot.height(56.dp),
+            modifier = Modifier.size(48.dp),
         ) {
-            Icon(Icons.Filled.Pause, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.btn_pause))
+            Icon(Icons.Filled.Pause, contentDescription = stringResource(R.string.btn_pause))
         }
-        FilledTonalButton(
+        FilledTonalIconButton(
             onClick = vm::resetPlay,
             enabled = vm.playbackState != PlaybackState.Idle,
-            modifier = slot.height(56.dp),
+            modifier = Modifier.size(48.dp),
         ) {
-            Icon(Icons.Filled.Stop, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.btn_reset))
+            Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.btn_reset))
         }
     }
 }
@@ -242,49 +257,94 @@ private fun SaveButton(vm: AppViewModel) {
     }
 }
 
-/** Effect toolbar: trim edges, normalize, undo, redo. */
+/** Effect toolbar: trim edges, normalize, undo, redo.
+ * Portrait: two rows of two wide buttons. Landscape: one column of full-width buttons. */
 @Composable
-private fun EffectToolbar(vm: AppViewModel, state: EditorState, onNormalize: () -> Unit) {
+private fun EffectToolbar(vm: AppViewModel, state: EditorState, onNormalize: () -> Unit, landscape: Boolean) {
     val hasSelection = vm.selEnd - vm.selStart > state.clip.sampleRate / 1000L // at least 1 ms
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(
-            onClick = { vm.applyEffect(Effect.TrimEdges(vm.selStart, vm.selEnd)) },
-            enabled = hasSelection,
-            modifier = Modifier.weight(1f).height(56.dp),
+    if (landscape) {
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Filled.ContentCut, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.effect_trim), style = MaterialTheme.typography.labelLarge)
+            FilledTonalButton(
+                onClick = { vm.applyEffect(Effect.TrimEdges(vm.selStart, vm.selEnd)) },
+                enabled = hasSelection,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Filled.ContentCut, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.effect_trim))
+            }
+            FilledTonalButton(
+                onClick = onNormalize,
+                enabled = hasSelection,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Filled.Edit, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.effect_normalize))
+            }
+            FilledTonalButton(
+                onClick = vm::undo,
+                enabled = vm.canUndo,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Filled.Undo, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.action_undo))
+            }
+            FilledTonalButton(
+                onClick = vm::redo,
+                enabled = vm.canRedo,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Filled.Redo, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.action_redo))
+            }
         }
-        FilledTonalButton(
-            onClick = onNormalize,
-            enabled = hasSelection,
-            modifier = Modifier.weight(1f).height(56.dp),
-        ) {
-            Icon(Icons.Filled.Edit, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.effect_normalize), style = MaterialTheme.typography.labelLarge)
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = { vm.applyEffect(Effect.TrimEdges(vm.selStart, vm.selEnd)) },
+                enabled = hasSelection,
+                modifier = Modifier.weight(1f).height(56.dp),
+            ) {
+                Icon(Icons.Filled.ContentCut, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.effect_trim), style = MaterialTheme.typography.labelLarge)
+            }
+            FilledTonalButton(
+                onClick = onNormalize,
+                enabled = hasSelection,
+                modifier = Modifier.weight(1f).height(56.dp),
+            ) {
+                Icon(Icons.Filled.Edit, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.effect_normalize), style = MaterialTheme.typography.labelLarge)
+            }
         }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(
-            onClick = vm::undo,
-            enabled = vm.canUndo,
-            modifier = Modifier.weight(1f).height(56.dp),
-        ) {
-            Icon(Icons.Filled.Undo, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_undo), style = MaterialTheme.typography.labelLarge)
-        }
-        FilledTonalButton(
-            onClick = vm::redo,
-            enabled = vm.canRedo,
-            modifier = Modifier.weight(1f).height(56.dp),
-        ) {
-            Icon(Icons.Filled.Redo, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_redo), style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = vm::undo,
+                enabled = vm.canUndo,
+                modifier = Modifier.weight(1f).height(56.dp),
+            ) {
+                Icon(Icons.Filled.Undo, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.action_undo), style = MaterialTheme.typography.labelLarge)
+            }
+            FilledTonalButton(
+                onClick = vm::redo,
+                enabled = vm.canRedo,
+                modifier = Modifier.weight(1f).height(56.dp),
+            ) {
+                Icon(Icons.Filled.Redo, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.action_redo), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
