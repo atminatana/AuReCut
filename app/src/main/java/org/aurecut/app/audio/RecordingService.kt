@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import org.aurecut.app.R
+import org.aurecut.app.core.WorkDir
 
 /**
  * Keeps the recording alive while the app is minimized or the screen is locked.

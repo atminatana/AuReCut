@@ -2,6 +2,7 @@
 <resources>
     <string name="start_open_file">Открыть файл</string>
     <string name="start_record">Запись</string>
+    <string name="language">Язык</string>
     <string name="back">Назад</string>
     <string name="record_title">Запись</string>
     <string name="record_source">Источник звука</string>
@@ -26,17 +27,20 @@
     <string name="err_rec_disk">Не хватает свободного места, чтобы продолжить запись.</string>
     <string name="err_rec_empty">Ничего не записано.</string>
     <string name="open_progress">Открываю файл…</string>
+    <string name="effect_progress">Обработка…</string>
     <string name="err_open_no_audio">В файле нет звука.</string>
     <string name="err_open_unsupported">Этот формат нельзя открыть на этом телефоне.</string>
     <string name="err_open_empty">В файле нет звуковых данных.</string>
     <string name="err_open_io">Не удалось прочитать файл.</string>
     <string name="btn_cancel">Отмена</string>
     <string name="btn_ok">OK</string>
-    <string name="label_start">Начало</string>
-    <string name="label_end">Конец</string>
-    <string name="label_length">Длительность</string>
+    <string name="btn_pause">Пауза</string>
+    <string name="btn_reset">Сброс</string>
+    <string name="action_undo">Отменить</string>
+    <string name="action_redo">Вернуть</string>
+    <string name="effect_trim">Обрезать края</string>
+    <string name="effect_normalize">Нормализация</string>
     <string name="btn_play">Играть</string>
-    <string name="btn_stop_play">Стоп</string>
     <string name="zoom_in">Приблизить</string>
     <string name="zoom_out">Отдалить</string>
     <string name="zoom_selection">По выделению</string>
@@ -54,8 +58,6 @@
     <string name="opus_resample_notice" formatted="true">Opus не поддерживает %1$s кГц. Звук будет пересчитан в %2$s кГц.</string>
     <string name="save_progress">Сохранение…</string>
     <string name="save_done">Сохранено.</string>
-    <string name="save_done_gain" formatted="true">Громкость изменена на %s дБ.</string>
-    <string name="save_done_silent">Выделенный фрагмент тихий, нормализация не применена.</string>
     <string name="save_done_resampled" formatted="true">Пересчитано из %1$s в %2$s кГц.</string>
     <string name="btn_open">Открыть</string>
     <string name="btn_share">Поделиться</string>

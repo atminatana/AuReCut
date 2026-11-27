@@ -1,7 +1,7 @@
 package org.aurecut.app
 
 import android.app.Application
-import org.aurecut.app.audio.WorkDir
+import org.aurecut.app.core.WorkDir
 
 class AuReCutApplication : Application() {
     override fun onCreate() {

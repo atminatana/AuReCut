@@ -2,6 +2,7 @@
 <resources>
     <string name="start_open_file">Datei öffnen</string>
     <string name="start_record">Aufnehmen</string>
+    <string name="language">Sprache</string>
     <string name="back">Zurück</string>
     <string name="record_title">Aufnahme</string>
     <string name="record_source">Audioquelle</string>
@@ -26,17 +27,20 @@
     <string name="err_rec_disk">Nicht genug freier Speicherplatz, um die Aufnahme fortzusetzen.</string>
     <string name="err_rec_empty">Es wurde nichts aufgenommen.</string>
     <string name="open_progress">Datei wird geöffnet…</string>
+    <string name="effect_progress">Verarbeitung…</string>
     <string name="err_open_no_audio">Die Datei enthält kein Audio.</string>
     <string name="err_open_unsupported">Dieses Audioformat kann auf diesem Telefon nicht geöffnet werden.</string>
     <string name="err_open_empty">Die Datei enthält keinen Ton.</string>
     <string name="err_open_io">Die Datei konnte nicht gelesen werden.</string>
     <string name="btn_cancel">Abbrechen</string>
     <string name="btn_ok">OK</string>
-    <string name="label_start">Anfang</string>
-    <string name="label_end">Ende</string>
-    <string name="label_length">Länge</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_reset">Zurücksetzen</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="action_redo">Wiederholen</string>
+    <string name="effect_trim">Ränder zuschneiden</string>
+    <string name="effect_normalize">Normalisieren</string>
     <string name="btn_play">Wiedergabe</string>
-    <string name="btn_stop_play">Stopp</string>
     <string name="zoom_in">Vergrößern</string>
     <string name="zoom_out">Verkleinern</string>
     <string name="zoom_selection">Auswahl anpassen</string>
@@ -54,8 +58,6 @@
     <string name="opus_resample_notice" formatted="true">Opus unterstützt %1$s kHz nicht. Der Ton wird auf %2$s kHz umgerechnet.</string>
     <string name="save_progress">Wird gespeichert…</string>
     <string name="save_done">Gespeichert.</string>
-    <string name="save_done_gain" formatted="true">Lautstärke um %s dB geändert.</string>
-    <string name="save_done_silent">Die Auswahl ist still, daher wurde nicht normalisiert.</string>
     <string name="save_done_resampled" formatted="true">Umgerechnet von %1$s auf %2$s kHz.</string>
     <string name="btn_open">Öffnen</string>
     <string name="btn_share">Teilen</string>

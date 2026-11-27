@@ -27,7 +27,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.aurecut.app.EditorDoc
+import org.aurecut.app.core.EditorState
 import org.aurecut.app.core.PcmReader
 import org.aurecut.app.core.ViewWindow
 import org.aurecut.app.core.WaveColumns
@@ -43,7 +43,7 @@ private enum class Grab { NONE, START, END }
  */
 @Composable
 fun WaveformView(
-    doc: EditorDoc,
+    doc: EditorState,
     view: ViewWindow,
     selStart: Long,
     selEnd: Long,
@@ -54,7 +54,7 @@ fun WaveformView(
     modifier: Modifier = Modifier,
 ) {
     var widthPx by remember { mutableIntStateOf(0) }
-    val columns by produceState<WaveColumns?>(null, doc, view, widthPx) {
+    val columns by produceState<WaveColumns?>(null, doc.clip, doc.peaks, view, widthPx) {
         if (widthPx > 0) {
             value = withContext(Dispatchers.Default) {
                 PcmReader(doc.clip).use { reader -> doc.peaks.columns(reader, view.start, view.span / widthPx, widthPx) }
@@ -71,7 +71,7 @@ fun WaveformView(
     val tint = colors.primary.copy(alpha = 0.14f)
     val lineColor = colors.outlineVariant
 
-    val total = doc.total
+    val total = doc.clip.frames
     val latestView by rememberUpdatedState(view)
     val latestStart by rememberUpdatedState(selStart)
     val latestEnd by rememberUpdatedState(selEnd)
@@ -188,7 +188,7 @@ fun WaveformView(
 /** The whole track in miniature. A frame shows the visible part; tapping or dragging moves it. */
 @Composable
 fun OverviewStrip(
-    doc: EditorDoc,
+    doc: EditorState,
     view: ViewWindow,
     selStart: Long,
     selEnd: Long,
@@ -196,10 +196,10 @@ fun OverviewStrip(
     modifier: Modifier = Modifier,
 ) {
     var widthPx by remember { mutableIntStateOf(0) }
-    val columns by produceState<WaveColumns?>(null, doc, widthPx) {
+    val columns by produceState<WaveColumns?>(null, doc.clip, doc.peaks, widthPx) {
         if (widthPx > 0) {
             value = withContext(Dispatchers.Default) {
-                PcmReader(doc.clip).use { reader -> doc.peaks.columns(reader, 0.0, doc.total.toDouble() / widthPx, widthPx) }
+                PcmReader(doc.clip).use { reader -> doc.peaks.columns(reader, 0.0, doc.clip.frames.toDouble() / widthPx, widthPx) }
             }
         }
     }
@@ -209,7 +209,7 @@ fun OverviewStrip(
     val waveColor = colors.outline
     val tint = colors.primary.copy(alpha = 0.18f)
     val frameColor = colors.primary
-    val total = doc.total
+    val total = doc.clip.frames
     val latestView by rememberUpdatedState(view)
     val latestOnView by rememberUpdatedState(onView)
 

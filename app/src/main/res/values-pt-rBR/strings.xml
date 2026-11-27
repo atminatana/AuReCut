@@ -2,6 +2,7 @@
 <resources>
     <string name="start_open_file">Abrir arquivo</string>
     <string name="start_record">Gravar</string>
+    <string name="language">Idioma</string>
     <string name="back">Voltar</string>
     <string name="record_title">Gravar</string>
     <string name="record_source">Fonte de áudio</string>
@@ -26,17 +27,20 @@
     <string name="err_rec_disk">Não há espaço livre suficiente para continuar gravando.</string>
     <string name="err_rec_empty">Nada foi gravado.</string>
     <string name="open_progress">Abrindo o arquivo…</string>
+    <string name="effect_progress">Processando…</string>
     <string name="err_open_no_audio">O arquivo não tem áudio.</string>
     <string name="err_open_unsupported">Este formato de áudio não pode ser aberto neste telefone.</string>
     <string name="err_open_empty">O arquivo não contém som.</string>
     <string name="err_open_io">Não foi possível ler o arquivo.</string>
     <string name="btn_cancel">Cancelar</string>
     <string name="btn_ok">OK</string>
-    <string name="label_start">Início</string>
-    <string name="label_end">Fim</string>
-    <string name="label_length">Duração</string>
+    <string name="btn_pause">Pausar</string>
+    <string name="btn_reset">Redefinir</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="action_redo">Refazer</string>
+    <string name="effect_trim">Cortar bordas</string>
+    <string name="effect_normalize">Normalizar</string>
     <string name="btn_play">Reproduzir</string>
-    <string name="btn_stop_play">Parar</string>
     <string name="zoom_in">Aumentar zoom</string>
     <string name="zoom_out">Diminuir zoom</string>
     <string name="zoom_selection">Ajustar à seleção</string>
@@ -54,8 +58,6 @@
     <string name="opus_resample_notice" formatted="true">O Opus não oferece suporte a %1$s kHz. O som será convertido para %2$s kHz.</string>
     <string name="save_progress">Salvando…</string>
     <string name="save_done">Salvo.</string>
-    <string name="save_done_gain" formatted="true">Volume alterado em %s dB.</string>
-    <string name="save_done_silent">A seleção está em silêncio, então a normalização não foi aplicada.</string>
     <string name="save_done_resampled" formatted="true">Convertido de %1$s para %2$s kHz.</string>
     <string name="btn_open">Abrir</string>
     <string name="btn_share">Compartilhar</string>

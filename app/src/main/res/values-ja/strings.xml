@@ -2,6 +2,7 @@
 <resources>
     <string name="start_open_file">ファイルを開く</string>
     <string name="start_record">録音</string>
+    <string name="language">言語</string>
     <string name="back">戻る</string>
     <string name="record_title">録音</string>
     <string name="record_source">音源</string>
@@ -26,17 +27,20 @@
     <string name="err_rec_disk">録音を続けるための空き容量が足りません。</string>
     <string name="err_rec_empty">何も録音されませんでした。</string>
     <string name="open_progress">ファイルを開いています…</string>
+    <string name="effect_progress">処理中…</string>
     <string name="err_open_no_audio">このファイルには音声がありません。</string>
     <string name="err_open_unsupported">この音声形式はこのスマートフォンでは開けません。</string>
     <string name="err_open_empty">ファイルに音声が含まれていません。</string>
     <string name="err_open_io">ファイルを読み込めませんでした。</string>
     <string name="btn_cancel">キャンセル</string>
     <string name="btn_ok">OK</string>
-    <string name="label_start">開始</string>
-    <string name="label_end">終了</string>
-    <string name="label_length">長さ</string>
+    <string name="btn_pause">一時停止</string>
+    <string name="btn_reset">リセット</string>
+    <string name="action_undo">元に戻す</string>
+    <string name="action_redo">やり直す</string>
+    <string name="effect_trim">端をトリミング</string>
+    <string name="effect_normalize">ノーマライズ</string>
     <string name="btn_play">再生</string>
-    <string name="btn_stop_play">停止</string>
     <string name="zoom_in">拡大</string>
     <string name="zoom_out">縮小</string>
     <string name="zoom_selection">選択範囲に合わせる</string>
@@ -54,8 +58,6 @@
     <string name="opus_resample_notice" formatted="true">Opus は %1$s kHz に対応していません。音声は %2$s kHz に変換されます。</string>
     <string name="save_progress">保存中…</string>
     <string name="save_done">保存しました。</string>
-    <string name="save_done_gain" formatted="true">音量を %s dB 変更しました。</string>
-    <string name="save_done_silent">選択範囲が無音のため、ノーマライズは適用されませんでした。</string>
     <string name="save_done_resampled" formatted="true">%1$s から %2$s kHz に変換しました。</string>
     <string name="btn_open">開く</string>
     <string name="btn_share">共有</string>

@@ -3,68 +3,109 @@ package org.aurecut.app.audio
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import org.aurecut.app.core.GainSource
-import org.aurecut.app.core.Normalizer
 import org.aurecut.app.core.PcmClip
 import org.aurecut.app.core.PcmReader
+
+/** Current playback state of the range player. */
+enum class PlaybackState { Idle, Playing, Paused }
 
 /** Plays a frame range of a clip through AudioTrack and reports the playback position. */
 class RangePlayer(private val clip: PcmClip) {
 
     private class Session {
         @Volatile var stop = false
+        @Volatile var paused = false
         @Volatile var track: AudioTrack? = null
+        val startFrame: Long
+        val endFrame: Long
+        val onPosition: (Long) -> Unit
+        val onEnded: () -> Unit
+
+        constructor(
+            startFrame: Long,
+            endFrame: Long,
+            onPosition: (Long) -> Unit,
+            onEnded: () -> Unit,
+        ) {
+            this.startFrame = startFrame
+            this.endFrame = endFrame
+            this.onPosition = onPosition
+            this.onEnded = onEnded
+        }
     }
 
     @Volatile private var current: Session? = null
 
-    /**
-     * Starts playing [startFrame, endFrame). With [normalizeToDb] the range is played with the same gain
-     * the export would apply. Callbacks come from the player thread and only for the latest session.
-     */
+    /** Current playback state. */
+    val state: PlaybackState
+        get() = when {
+            current == null -> PlaybackState.Idle
+            current!!.paused -> PlaybackState.Paused
+            else -> PlaybackState.Playing
+        }
+
+    /** Starts playing [startFrame, endFrame). Callbacks come from the player thread and only for the latest session. */
     fun play(
         startFrame: Long,
         endFrame: Long,
-        normalizeToDb: Double?,
         onPosition: (Long) -> Unit,
         onEnded: () -> Unit,
     ) {
-        stop()
-        val session = Session()
+        stopQuietly()
+        val session = Session(startFrame, endFrame, onPosition, onEnded)
         current = session
-        Thread({ run(session, startFrame, endFrame, normalizeToDb, onPosition, onEnded) }, "AuReCut-player").start()
+        Thread({ run(session) }, "AuReCut-player").start()
     }
 
+    /** Pauses playback. The track stays alive; call [resume] to continue from the same position. */
+    fun pause() {
+        val s = current ?: return
+        if (s.paused) return
+        s.paused = true
+        try { s.track?.pause() } catch (e: IllegalStateException) { /* already released */ }
+    }
+
+    /** Resumes playback after [pause]. No-op when not paused. */
+    fun resume() {
+        val s = current ?: return
+        if (!s.paused) return
+        s.paused = false
+        try { s.track?.play() } catch (e: IllegalStateException) { /* already released */ }
+    }
+
+    /**
+     * Seeks to [frame] within the current range and continues playback.
+     * The frame is clamped to [startFrame, endFrame] of the current session.
+     */
+    fun seekTo(frame: Long) {
+        val s = current ?: return
+        val endFrame = s.endFrame
+        val onPosition = s.onPosition
+        val onEnded = s.onEnded
+        stopQuietly()
+        play(frame.coerceIn(s.startFrame, endFrame), endFrame, onPosition, onEnded)
+    }
+
+    /** Stops playback and releases the track. Does not fire [onEnded]. */
     fun stop() {
+        stopQuietly()
+    }
+
+    private fun stopQuietly() {
         val s = current ?: return
         s.stop = true
         current = null
-        try {
-            s.track?.pause()
-            s.track?.flush()
-        } catch (e: IllegalStateException) {
-            // already released
-        }
+        try { s.track?.pause(); s.track?.flush() } catch (e: IllegalStateException) { /* already released */ }
+        try { s.track?.stop() } catch (e: IllegalStateException) { /* never started */ }
+        s.track?.release()
     }
 
-    private fun run(
-        s: Session,
-        start: Long,
-        end: Long,
-        normalizeToDb: Double?,
-        onPosition: (Long) -> Unit,
-        onEnded: () -> Unit,
-    ) {
+    private fun run(s: Session) {
         val ch = clip.channels
         val rate = clip.sampleRate
         var track: AudioTrack? = null
         try {
             PcmReader(clip).use { reader ->
-                var gain = 1.0
-                if (normalizeToDb != null) {
-                    val peak = Normalizer.peakAbs(reader, ch, start, end) { s.stop }
-                    gain = Normalizer.gainFor(peak, normalizeToDb) ?: 1.0
-                }
                 if (s.stop) return
 
                 val mask = if (ch == 2) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO
@@ -92,18 +133,23 @@ class RangePlayer(private val clip: PcmClip) {
 
                 val chunkFrames = rate / 20
                 val shorts = ShortArray(chunkFrames * ch)
-                var pos = start
+                var pos = s.startFrame
                 var written = 0L
 
                 fun reportHead() {
                     val head = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-                    if (current === s) onPosition(start + minOf(head, written))
+                    if (current === s) s.onPosition(s.startFrame + minOf(head, written))
                 }
 
-                while (pos < end && !s.stop) {
-                    val n = reader.read(pos, minOf(chunkFrames.toLong(), end - pos).toInt(), shorts)
+                while (pos < s.endFrame && !s.stop) {
+                    // Wait while paused, without releasing the track.
+                    while (s.paused && !s.stop) {
+                        Thread.sleep(20)
+                    }
+                    if (s.stop) break
+
+                    val n = reader.read(pos, minOf(chunkFrames.toLong(), s.endFrame - pos).toInt(), shorts)
                     if (n <= 0) break
-                    if (gain != 1.0) GainSource.applyGain(shorts, n * ch, gain)
                     var off = 0
                     while (off < n * ch && !s.stop) {
                         val w = t.write(shorts, off, n * ch - off)
@@ -117,8 +163,8 @@ class RangePlayer(private val clip: PcmClip) {
                     written += n
                     reportHead()
                 }
-                // let the buffered audio finish before closing the track
-                while (!s.stop && (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < written) {
+                // Let the buffered audio finish before closing the track.
+                while (!s.stop && !s.paused && (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < written) {
                     Thread.sleep(20)
                     reportHead()
                 }
@@ -134,7 +180,9 @@ class RangePlayer(private val clip: PcmClip) {
             track?.release()
             if (current === s) {
                 current = null
-                onEnded()
+                if (!s.paused) {
+                    s.onEnded()
+                }
             }
         }
     }

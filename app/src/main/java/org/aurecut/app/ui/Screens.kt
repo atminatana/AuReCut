@@ -8,7 +8,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -26,12 +28,16 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -46,12 +52,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.aurecut.app.AppViewModel
 import org.aurecut.app.R
@@ -62,38 +72,88 @@ import org.aurecut.app.core.TimeFormat
 
 @Composable
 fun StartScreen(onOpenFile: () -> Unit, onRecord: () -> Unit) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .safeDrawingPadding(),
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(40.dp))
-        Button(
-            onClick = onOpenFile,
+        Column(
             modifier = Modifier
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .height(72.dp),
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(Icons.Filled.FolderOpen, contentDescription = null)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.start_open_file), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(40.dp))
+            Button(
+                onClick = onOpenFile,
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .height(72.dp),
+            ) {
+                Icon(Icons.Filled.FolderOpen, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.start_open_file), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(16.dp))
+            FilledTonalButton(
+                onClick = onRecord,
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .height(72.dp),
+            ) {
+                Icon(Icons.Filled.Mic, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.start_record), style = MaterialTheme.typography.titleMedium)
+            }
         }
-        Spacer(Modifier.height(16.dp))
-        FilledTonalButton(
-            onClick = onRecord,
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .height(72.dp),
-        ) {
-            Icon(Icons.Filled.Mic, contentDescription = null)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.start_record), style = MaterialTheme.typography.titleMedium)
+        LanguageMenu(Modifier.align(Alignment.TopEnd).padding(8.dp))
+    }
+}
+
+/** Languages offered in the menu, shown under their own names. */
+private val AppLanguages = listOf(
+    "en" to "English",
+    "ru" to "Русский",
+    "de" to "Deutsch",
+    "es" to "Español",
+    "fr" to "Français",
+    "pt-BR" to "Português (Brasil)",
+    "ja" to "日本語",
+    "zh-CN" to "简体中文",
+)
+
+/**
+ * The language picker. The choice is stored by the system per-app locale (Android 13+) or by
+ * AppCompat (below); the activity recreates itself and every screen picks the new strings up.
+ */
+@Composable
+private fun LanguageMenu(modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+
+    Box(modifier) {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.language))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AppLanguages.forEach { (tag, name) ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    trailingIcon = if (current == tag) {
+                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        open = false
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                    },
+                )
+            }
         }
     }
 }

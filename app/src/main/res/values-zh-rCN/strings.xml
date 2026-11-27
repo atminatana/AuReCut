@@ -2,6 +2,7 @@
 <resources>
     <string name="start_open_file">打开文件</string>
     <string name="start_record">录音</string>
+    <string name="language">语言</string>
     <string name="back">返回</string>
     <string name="record_title">录音</string>
     <string name="record_source">音源</string>
@@ -26,17 +27,20 @@
     <string name="err_rec_disk">可用存储空间不足，无法继续录音。</string>
     <string name="err_rec_empty">没有录到任何内容。</string>
     <string name="open_progress">正在打开文件…</string>
+    <string name="effect_progress">处理中…</string>
     <string name="err_open_no_audio">此文件不包含音频。</string>
     <string name="err_open_unsupported">此手机无法打开该音频格式。</string>
     <string name="err_open_empty">文件中没有声音。</string>
     <string name="err_open_io">无法读取文件。</string>
     <string name="btn_cancel">取消</string>
     <string name="btn_ok">确定</string>
-    <string name="label_start">起点</string>
-    <string name="label_end">终点</string>
-    <string name="label_length">时长</string>
+    <string name="btn_pause">暂停</string>
+    <string name="btn_reset">重置</string>
+    <string name="action_undo">撤销</string>
+    <string name="action_redo">重做</string>
+    <string name="effect_trim">裁剪边缘</string>
+    <string name="effect_normalize">标准化</string>
     <string name="btn_play">播放</string>
-    <string name="btn_stop_play">停止</string>
     <string name="zoom_in">放大</string>
     <string name="zoom_out">缩小</string>
     <string name="zoom_selection">适应选区</string>
@@ -54,8 +58,6 @@
     <string name="opus_resample_notice" formatted="true">Opus 不支持 %1$s kHz，声音将转换为 %2$s kHz。</string>
     <string name="save_progress">正在保存…</string>
     <string name="save_done">已保存。</string>
-    <string name="save_done_gain" formatted="true">音量已调整 %s dB。</string>
-    <string name="save_done_silent">选区为静音，未应用标准化。</string>
     <string name="save_done_resampled" formatted="true">已从 %1$s 转换为 %2$s kHz。</string>
     <string name="btn_open">打开</string>
     <string name="btn_share">分享</string>

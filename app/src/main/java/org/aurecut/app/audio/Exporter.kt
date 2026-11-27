@@ -6,18 +6,18 @@ import android.media.MediaMuxer
 import android.net.Uri
 import android.provider.DocumentsContract
 import org.aurecut.app.core.FlacEncoder
-import org.aurecut.app.core.GainSource
-import org.aurecut.app.core.Normalizer
+import org.aurecut.app.core.OperationCancelled
 import org.aurecut.app.core.PcmReader
 import org.aurecut.app.core.PcmSource
 import org.aurecut.app.core.RangeSource
 import org.aurecut.app.core.ResampleSource
 import org.aurecut.app.core.WavWriter
+import org.aurecut.app.core.WorkDir
 import java.io.File
 import java.io.IOException
 
 /**
- * Cuts the selected range out of the work file, normalizes it if asked, encodes it into a temporary file
+ * Cuts the selected range out of the work file, encodes it into a temporary file
  * and copies that file into the document the user picked. Nothing is left behind on failure or cancel.
  */
 object Exporter {
@@ -41,23 +41,8 @@ object Exporter {
                 throw ExportException(ExportError.WAV_TOO_LARGE)
             }
 
-            var gainDb: Double? = null
-            var silent = false
             PcmReader(clip).use { reader ->
-                var gain = 1.0
-                if (req.normalize) {
-                    val peak = Normalizer.peakAbs(reader, channels, req.startFrame, req.endFrame, isCancelled)
-                    if (isCancelled()) throw OperationCancelled()
-                    val g = Normalizer.gainFor(peak, req.targetDb)
-                    if (g == null) {
-                        silent = true
-                    } else {
-                        gain = g
-                        gainDb = Normalizer.gainDb(g)
-                    }
-                }
                 var source: PcmSource = RangeSource(reader, channels, req.startFrame, req.endFrame)
-                if (gain != 1.0) source = GainSource(source, gain)
                 if (outRate != clip.sampleRate) source = ResampleSource(source, clip.sampleRate, outRate)
                 encode(req, tmp, source, outRate, outFrames, isCancelled) { done -> onProgress(0.95f * done) }
             }
@@ -67,8 +52,6 @@ object Exporter {
             return ExportResult(
                 sampleRate = outRate,
                 resampledFrom = if (outRate != clip.sampleRate) clip.sampleRate else null,
-                gainDb = gainDb,
-                silentNormalizeSkipped = silent,
                 bytes = tmp.length(),
             )
         } catch (e: Throwable) {

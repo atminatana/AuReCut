@@ -1,4 +1,4 @@
-package org.aurecut.app.audio
+package org.aurecut.app.core
 
 import android.content.Context
 import java.io.File

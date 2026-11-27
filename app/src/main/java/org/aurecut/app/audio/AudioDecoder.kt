@@ -7,7 +7,9 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.provider.OpenableColumns
+import org.aurecut.app.core.OperationCancelled
 import org.aurecut.app.core.PcmClip
+import org.aurecut.app.core.WorkDir
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException

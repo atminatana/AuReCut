@@ -14,13 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.Redo
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.filled.ZoomOutMap
@@ -32,34 +39,44 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.aurecut.app.AppViewModel
-import org.aurecut.app.EditorDoc
-import org.aurecut.app.R
+import org.aurecut.app.audio.PlaybackState
+import org.aurecut.app.core.EditorState
+import org.aurecut.app.core.Effect
+import org.aurecut.app.core.Normalizer
 import org.aurecut.app.core.TimeFormat
+import org.aurecut.app.R
 
 @Composable
 fun EditorScreen(vm: AppViewModel) {
-    val doc = vm.doc ?: return
+    val state = vm.state ?: return
+    var showNormalizeDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text(doc.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                        Text(state.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            TimeFormat.format(doc.total.toDouble() / doc.sampleRate, 1),
+                            TimeFormat.format(state.clip.frames.toDouble() / state.clip.sampleRate, 1),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -68,11 +85,6 @@ fun EditorScreen(vm: AppViewModel) {
                 navigationIcon = {
                     IconButton(onClick = vm::onEditorBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = vm::openSave) {
-                        Icon(Icons.Filled.Save, contentDescription = stringResource(R.string.btn_save))
                     }
                 },
             )
@@ -84,29 +96,24 @@ fun EditorScreen(vm: AppViewModel) {
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            if (maxWidth > maxHeight) {
-                // landscape: the waveform takes all the width it can, the controls sit in a column on the right
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    WaveArea(vm, doc, Modifier.weight(1f).fillMaxHeight())
-                    Column(
-                        Modifier
-                            .width(340.dp)
-                            .fillMaxHeight()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Controls(vm, doc)
-                    }
-                }
-            } else {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WaveArea(vm, doc, Modifier.weight(1f).fillMaxWidth())
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Controls(vm, doc)
-                    }
-                }
+            val landscape = maxWidth > maxHeight
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Transport(vm, landscape)
+                WaveArea(vm, state, Modifier.weight(1f).fillMaxWidth())
+                EffectToolbar(vm, state, onNormalize = { showNormalizeDialog = true })
+                SaveButton(vm)
             }
         }
+    }
+
+    if (showNormalizeDialog) {
+        NormalizeDialog(
+            onConfirm = { db ->
+                showNormalizeDialog = false
+                vm.applyEffect(Effect.Normalize(db))
+            },
+            onDismiss = { showNormalizeDialog = false },
+        )
     }
 
     if (vm.showExitConfirm) {
@@ -122,25 +129,57 @@ fun EditorScreen(vm: AppViewModel) {
     if (vm.saveOpen) SaveSheet(vm)
 }
 
-/** The waveform, the zoom buttons and the overview strip. */
+/** The waveform, zoom buttons to its right, and the overview strip. */
 @Composable
-private fun WaveArea(vm: AppViewModel, doc: EditorDoc, modifier: Modifier) {
+private fun WaveArea(vm: AppViewModel, state: EditorState, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        WaveformView(
-            doc = doc,
-            view = vm.view,
-            selStart = vm.selStart,
-            selEnd = vm.selEnd,
-            playFrame = vm.playFrame,
-            onView = vm::changeView,
-            onMoveStart = vm::moveStart,
-            onMoveEnd = vm::moveEnd,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        )
+        Row(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WaveformView(
+                doc = state,
+                view = vm.view,
+                selStart = vm.selStart,
+                selEnd = vm.selEnd,
+                playFrame = vm.playFrame,
+                onView = vm::changeView,
+                onMoveStart = vm::moveStart,
+                onMoveEnd = vm::moveEnd,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            BoxWithConstraints(Modifier.fillMaxHeight()) {
+                val scroll = maxHeight < 184.dp
+                Column(
+                    Modifier
+                        .fillMaxHeight()
+                        .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    verticalArrangement = if (scroll) {
+                        Arrangement.spacedBy(8.dp)
+                    } else {
+                        Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    },
+                ) {
+                    FilledTonalIconButton(onClick = { vm.zoomBy(0.5) }) {
+                        Icon(Icons.Filled.ZoomOut, contentDescription = stringResource(R.string.zoom_out))
+                    }
+                    FilledTonalIconButton(onClick = { vm.zoomBy(2.0) }) {
+                        Icon(Icons.Filled.ZoomIn, contentDescription = stringResource(R.string.zoom_in))
+                    }
+                    FilledTonalIconButton(onClick = vm::zoomToSelection) {
+                        Icon(Icons.Filled.FitScreen, contentDescription = stringResource(R.string.zoom_selection))
+                    }
+                    FilledTonalIconButton(onClick = vm::zoomAll) {
+                        Icon(Icons.Filled.ZoomOutMap, contentDescription = stringResource(R.string.zoom_all))
+                    }
+                }
+            }
+        }
         OverviewStrip(
-            doc = doc,
+            doc = state,
             view = vm.view,
             selStart = vm.selStart,
             selEnd = vm.selEnd,
@@ -149,59 +188,136 @@ private fun WaveArea(vm: AppViewModel, doc: EditorDoc, modifier: Modifier) {
                 .fillMaxWidth()
                 .height(48.dp),
         )
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    }
+}
+
+/** Play, pause and reset. Equal thirds in portrait, content-sized and centered in landscape. */
+@Composable
+private fun Transport(vm: AppViewModel, landscape: Boolean) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = if (landscape) {
+            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        } else {
+            Arrangement.spacedBy(8.dp)
+        },
+    ) {
+        val slot = if (landscape) Modifier.weight(1f, fill = false) else Modifier.weight(1f)
+        FilledTonalButton(
+            onClick = vm::play,
+            enabled = vm.playbackState != PlaybackState.Playing && vm.selEnd > vm.selStart,
+            modifier = slot.height(56.dp),
         ) {
-            FilledTonalIconButton(onClick = { vm.zoomBy(0.5) }) {
-                Icon(Icons.Filled.ZoomOut, contentDescription = stringResource(R.string.zoom_out))
-            }
-            FilledTonalIconButton(onClick = { vm.zoomBy(2.0) }) {
-                Icon(Icons.Filled.ZoomIn, contentDescription = stringResource(R.string.zoom_in))
-            }
-            FilledTonalIconButton(onClick = vm::zoomToSelection) {
-                Icon(Icons.Filled.FitScreen, contentDescription = stringResource(R.string.zoom_selection))
-            }
-            FilledTonalIconButton(onClick = vm::zoomAll) {
-                Icon(Icons.Filled.ZoomOutMap, contentDescription = stringResource(R.string.zoom_all))
-            }
+            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.btn_play))
+        }
+        FilledTonalButton(
+            onClick = vm::pausePlay,
+            enabled = vm.playbackState == PlaybackState.Playing,
+            modifier = slot.height(56.dp),
+        ) {
+            Icon(Icons.Filled.Pause, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.btn_pause))
+        }
+        FilledTonalButton(
+            onClick = vm::resetPlay,
+            enabled = vm.playbackState != PlaybackState.Idle,
+            modifier = slot.height(56.dp),
+        ) {
+            Icon(Icons.Filled.Stop, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.btn_reset))
         }
     }
 }
 
 @Composable
-private fun Controls(vm: AppViewModel, doc: EditorDoc) {
-    val rate = doc.sampleRate.toDouble()
-    val start = vm.selStart / rate
-    val end = vm.selEnd / rate
-    val length = (vm.selEnd - vm.selStart) / rate
-
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TimeField(stringResource(R.string.label_start), start, vm::setStartSeconds, Modifier.weight(1f))
-        TimeField(stringResource(R.string.label_end), end, vm::setEndSeconds, Modifier.weight(1f))
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TimeField(stringResource(R.string.label_length), length, vm::setLengthSeconds, Modifier.weight(1f))
-        FilledTonalButton(onClick = vm::togglePlay, modifier = Modifier.weight(1f).height(56.dp)) {
-            Icon(if (vm.playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(if (vm.playing) R.string.btn_stop_play else R.string.btn_play))
-        }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = vm.normalize, onCheckedChange = vm::changeNormalize)
-        Text(stringResource(R.string.normalize), modifier = Modifier.weight(1f))
-        DbField(
-            label = stringResource(R.string.normalize_level),
-            valueDb = vm.targetDb,
-            enabled = vm.normalize,
-            onCommit = vm::changeTargetDb,
-            modifier = Modifier.weight(1.4f),
-        )
-    }
+private fun SaveButton(vm: AppViewModel) {
     Button(onClick = vm::openSave, modifier = Modifier.fillMaxWidth().height(56.dp)) {
         Icon(Icons.Filled.Save, contentDescription = null)
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.btn_save), style = MaterialTheme.typography.titleMedium)
     }
+}
+
+/** Effect toolbar: trim edges, normalize, undo, redo. */
+@Composable
+private fun EffectToolbar(vm: AppViewModel, state: EditorState, onNormalize: () -> Unit) {
+    val hasSelection = vm.selEnd - vm.selStart > state.clip.sampleRate / 1000L // at least 1 ms
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(
+            onClick = { vm.applyEffect(Effect.TrimEdges(vm.selStart, vm.selEnd)) },
+            enabled = hasSelection,
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) {
+            Icon(Icons.Filled.ContentCut, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.effect_trim), style = MaterialTheme.typography.labelLarge)
+        }
+        FilledTonalButton(
+            onClick = onNormalize,
+            enabled = hasSelection,
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) {
+            Icon(Icons.Filled.Edit, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.effect_normalize), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(
+            onClick = vm::undo,
+            enabled = vm.canUndo,
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) {
+            Icon(Icons.Filled.Undo, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.action_undo), style = MaterialTheme.typography.labelLarge)
+        }
+        FilledTonalButton(
+            onClick = vm::redo,
+            enabled = vm.canRedo,
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) {
+            Icon(Icons.Filled.Redo, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.action_redo), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Asks for the target peak level in dBFS (default -1), then applies normalization. */
+@Composable
+private fun NormalizeDialog(onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(formatDb(Normalizer.DEFAULT_TARGET_DB)) }
+    val parsed = parseDb(text)
+    val valid = parsed != null && parsed in Normalizer.MIN_TARGET_DB..Normalizer.MAX_TARGET_DB
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.normalize)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(stringResource(R.string.normalize_level), maxLines = 1) },
+                singleLine = true,
+                isError = text.isNotEmpty() && !valid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm(parsed!!) }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(parsed!!) }, enabled = valid) {
+                Text(stringResource(R.string.btn_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
+        },
+    )
 }

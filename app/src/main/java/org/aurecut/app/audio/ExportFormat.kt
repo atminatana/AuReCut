@@ -1,5 +1,6 @@
 package org.aurecut.app.audio
 
+import org.aurecut.app.core.OperationCancelled
 import org.aurecut.app.core.PcmClip
 
 /** Output formats offered in the save sheet. WAV and FLAC are written by the app itself. */
@@ -35,16 +36,11 @@ data class ExportRequest(
     val endFrame: Long,
     val format: ExportFormat,
     val bitrateKbps: Int,
-    val normalize: Boolean,
-    val targetDb: Double,
 )
 
 data class ExportResult(
     val sampleRate: Int,
     val resampledFrom: Int?,
-    /** Applied gain in dB, null when normalization was off or the range was silent. */
-    val gainDb: Double?,
-    val silentNormalizeSkipped: Boolean,
     val bytes: Long,
 )
 
@@ -52,5 +48,4 @@ enum class ExportError { EMPTY_RANGE, WAV_TOO_LARGE, ENCODER_UNAVAILABLE, ENCODE
 
 class ExportException(val error: ExportError, cause: Throwable? = null) : Exception(error.name, cause)
 
-/** Thrown when the user cancels a long operation. */
-class OperationCancelled : Exception()
+

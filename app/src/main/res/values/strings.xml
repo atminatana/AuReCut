@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">AuReCut</string>
     <string name="start_open_file">Open file</string>
     <string name="start_record">Record</string>
+    <string name="language">Language</string>
     <string name="back">Back</string>
     <string name="record_title">Record</string>
     <string name="record_source">Audio source</string>
@@ -27,21 +28,24 @@
     <string name="err_rec_disk">Not enough free space to keep recording.</string>
     <string name="err_rec_empty">Nothing was recorded.</string>
     <string name="open_progress">Opening the file…</string>
+    <string name="effect_progress">Processing…</string>
     <string name="err_open_no_audio">This file has no audio.</string>
     <string name="err_open_unsupported">This audio format cannot be opened on this phone.</string>
     <string name="err_open_empty">The file contains no sound.</string>
     <string name="err_open_io">Could not read the file.</string>
     <string name="btn_cancel">Cancel</string>
     <string name="btn_ok">OK</string>
-    <string name="label_start">Start</string>
-    <string name="label_end">End</string>
-    <string name="label_length">Length</string>
     <string name="btn_play">Play</string>
-    <string name="btn_stop_play">Stop</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_reset">Reset</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
     <string name="zoom_selection">Fit selection</string>
     <string name="zoom_all">Whole track</string>
+    <string name="effect_trim">Trim edges</string>
+    <string name="effect_normalize">Normalize</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
     <string name="normalize">Normalize</string>
     <string name="normalize_level">Peak level, dBFS</string>
     <string name="btn_save">Save</string>
@@ -55,8 +59,6 @@
     <string name="opus_resample_notice" formatted="true">Opus does not support %1$s kHz. The sound will be converted to %2$s kHz.</string>
     <string name="save_progress">Saving…</string>
     <string name="save_done">Saved.</string>
-    <string name="save_done_gain" formatted="true">Volume changed by %s dB.</string>
-    <string name="save_done_silent">The selection is silent, so normalization was not applied.</string>
     <string name="save_done_resampled" formatted="true">Converted from %1$s to %2$s kHz.</string>
     <string name="btn_open">Open</string>
     <string name="btn_share">Share</string>
