@@ -219,7 +219,7 @@ fun RecordScreen(vm: AppViewModel) {
             if (active == null) {
                 RecordOptions(vm, onRecord = ::requestAndStart, landscape = landscape)
             } else {
-                RecordingInProgress(vm, active)
+                RecordingInProgress(vm, active, landscape)
             }
         }
     }
@@ -366,7 +366,7 @@ private fun RecordOptions(
 }
 
 @Composable
-private fun RecordingInProgress(vm: AppViewModel, active: RecState.Active) {
+private fun RecordingInProgress(vm: AppViewModel, active: RecState.Active, landscape: Boolean = false) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -380,34 +380,67 @@ private fun RecordingInProgress(vm: AppViewModel, active: RecState.Active) {
                 .fillMaxWidth()
                 .height(12.dp),
         )
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            OutlinedButton(
-                onClick = { if (active.paused) RecordingController.resume() else RecordingController.pause() },
+        if (landscape) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (active.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (active.paused) R.string.record_resume else R.string.record_pause))
+                OutlinedButton(
+                    onClick = { if (active.paused) RecordingController.resume() else RecordingController.pause() },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(if (active.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (active.paused) R.string.record_resume else R.string.record_pause))
+                }
+                Button(
+                    onClick = { RecordingController.stop() },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Filled.Stop, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.record_stop))
+                }
+                OutlinedButton(
+                    onClick = { vm.cancelRecording() },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.btn_cancel))
+                }
             }
-            Button(
-                onClick = { RecordingController.stop() },
+        } else {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Icon(Icons.Filled.Stop, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.record_stop))
-            }
-            OutlinedButton(
-                onClick = { vm.cancelRecording() },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.btn_cancel))
+                OutlinedButton(
+                    onClick = { if (active.paused) RecordingController.resume() else RecordingController.pause() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(if (active.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (active.paused) R.string.record_resume else R.string.record_pause))
+                }
+                Button(
+                    onClick = { RecordingController.stop() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.Stop, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.record_stop))
+                }
+                OutlinedButton(
+                    onClick = { vm.cancelRecording() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.btn_cancel))
+                }
             }
         }
         Text(
