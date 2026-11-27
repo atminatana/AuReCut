@@ -23,6 +23,10 @@ app/src/main/java/org/aurecut/app/
 app/src/test/                   JUnit tests for core/
 ```
 
+## Design documents
+
+- `docs/editor-ui-rework.md` — plan of the editor UI rework: three transport buttons (Play / Pause / Reset) above the waveform, four zoom buttons to the right, remove Start/End/Length fields and normalization checkbox, Save button at the bottom, normalize dialog (-1 dBFS default), language picker on the start screen, strings audit across all 8 locales.
+
 ### New files in `core/` (editing rework)
 
 - `Effect.kt` — `Effect.TrimEdges(startFrame, endFrame)` and `Effect.Normalize(targetDb)`
