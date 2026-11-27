@@ -294,7 +294,9 @@ private fun RecordOptions(
         ) {
             // Первый столбец: источник звука
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(R.string.record_source), style = MaterialTheme.typography.titleSmall)
@@ -315,7 +317,9 @@ private fun RecordOptions(
             }
             // Второй столбец: остальные настройки и кнопка записи
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(R.string.record_channels), style = MaterialTheme.typography.titleSmall)
