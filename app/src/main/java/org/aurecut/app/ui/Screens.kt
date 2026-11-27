@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
@@ -383,6 +384,11 @@ private fun RecordingInProgress(active: RecState.Active) {
                 Icon(Icons.Filled.Stop, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.record_stop))
+            }
+            OutlinedButton(onClick = { RecordingController.stop() }) {
+                Icon(Icons.Filled.Close, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.btn_cancel))
             }
         }
         Text(
