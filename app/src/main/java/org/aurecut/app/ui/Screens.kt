@@ -211,8 +211,8 @@ fun RecordScreen(vm: AppViewModel) {
             modifier = Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             if (active == null) {
                 RecordOptions(vm, onRecord = ::requestAndStart, landscape = landscape)
@@ -232,7 +232,7 @@ private fun RecordOptions(
     val caps = vm.caps
 
     if (!landscape) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(stringResource(R.string.record_source), style = MaterialTheme.typography.titleSmall)
             caps.sources.forEach { src ->
                 val selected = vm.recSource == src
@@ -240,7 +240,7 @@ private fun RecordOptions(
                     modifier = Modifier
                         .fillMaxWidth()
                         .selectable(selected = selected, onClick = { vm.selectSource(src) }, role = Role.RadioButton)
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = selected, onClick = null)
@@ -249,9 +249,9 @@ private fun RecordOptions(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(5.dp))
             Text(stringResource(R.string.record_channels), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 FilterChip(
                     selected = vm.recChannels == 1,
                     onClick = { vm.selectChannels(1) },
@@ -265,9 +265,9 @@ private fun RecordOptions(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(5.dp))
             Text(stringResource(R.string.record_rate), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 caps.ratesFor(vm.recChannels).forEach { rate ->
                     FilterChip(
                         selected = vm.recRate == rate,
@@ -277,7 +277,7 @@ private fun RecordOptions(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
             Button(
                 onClick = onRecord,
                 modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -290,14 +290,14 @@ private fun RecordOptions(
     } else {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Первый столбец: источник звука
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(stringResource(R.string.record_source), style = MaterialTheme.typography.titleSmall)
                 caps.sources.forEach { src ->
@@ -306,7 +306,7 @@ private fun RecordOptions(
                         modifier = Modifier
                             .fillMaxWidth()
                             .selectable(selected = selected, onClick = { vm.selectSource(src) }, role = Role.RadioButton)
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = selected, onClick = null)
@@ -320,10 +320,10 @@ private fun RecordOptions(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(stringResource(R.string.record_channels), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     FilterChip(
                         selected = vm.recChannels == 1,
                         onClick = { vm.selectChannels(1) },
@@ -337,9 +337,9 @@ private fun RecordOptions(
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(5.dp))
                 Text(stringResource(R.string.record_rate), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     caps.ratesFor(vm.recChannels).forEach { rate ->
                         FilterChip(
                             selected = vm.recRate == rate,
@@ -349,7 +349,7 @@ private fun RecordOptions(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = onRecord,
                     modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -381,7 +381,7 @@ private fun RecordingInProgress(vm: AppViewModel, active: RecState.Active) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             OutlinedButton(
                 onClick = { if (active.paused) RecordingController.resume() else RecordingController.pause() },
